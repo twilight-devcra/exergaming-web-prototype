@@ -526,7 +526,7 @@ export const MemberUI = {
 
   // ---------------- 매 프레임 ----------------
   tick(app, entered) {
-    if (app.state !== 'login' || this.view !== 'home') QrScanner.stop();
+    if (app.state !== 'login' || this.view !== 'scan') QrScanner.stop();
     // 새 아이디 창은 연 화면에서만 (자리 비움으로 대기 화면에 가면 닫는다)
     if (entered && this.idForm) this.closeIdForm();
     if (app.state === 'attract' && entered) {

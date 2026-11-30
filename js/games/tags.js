@@ -10,4 +10,5 @@ export const Tag = Object.freeze({
   ORDER: 'order',   // 차례를 따른다
   TRACK: 'track',   // 움직이는 것을 눈으로 좇는다
   WORD: 'word',     // 낱말
+  REACT: 'react',   // 신호에 맞춰 바로 누르고, 신호가 아니면 참는다
 });

@@ -39,7 +39,9 @@ export const DEFAULT_CONFIG = {
   maxLevel: 8,               // 이 라운드에서 미니게임이 오를 수 있는 최고 난이도
   levelScheme: LEVEL_SCHEME,
   difficulty: 'adaptive',    // 난이도 방식: adaptive 정답·오답으로 오르내림 | cycle 게임을 한 바퀴 돌 때마다 +1
-  // adaptive: 모든 게임이 함께 쓰는 난이도 계기판. 정답마다 diffUp 만큼 오르고 오답(시간 초과 포함)마다 diffDown 만큼 내려간다.
+  // adaptive: 모든 게임이 함께 쓰는 난이도 계기판. diffUp · diffDown 은 정답 · 오답(시간 초과 포함) 하나의 폭이고, 계기판은 게임이 끝날 때
+  // 한 번, 그 게임에서 맞힌 몫과 틀린 몫으로 답 2.5개만큼 옮긴다 (js/difficulty.js ANSWERS_PER_GAME: 문제 수와 상관없이 게임마다 같은 무게.
+  // 2.5 = 답마다 옮기던 때 게임 하나의 평균 답 수라, 아래 값과 세션 설정의 식은 그대로 전과 같은 빠르기를 낸다).
   // 다음 게임의 레벨 = 계기판의 정수 부분. 아래로는 Lv1 까지 내려가므로, Lv3 에서 시작해도 계속 틀리면 쉬운 단계가 나온다.
   // 세 문제를 다 맞히면 한 단계 넘게 오르고, 2/3 면 조금 오르고, 1/3 이하면 내려간다
   // (맞히는 비율이 diffDown / (diffUp + diffDown) = 60% 근처에서 머문다).
@@ -94,7 +96,7 @@ export const DEFAULT_CONFIG = {
 // 라운드 난이도 프리셋 (미니게임 난이도가 아니라 라운드 전체의 난이도). 고르면 PRESET_KEYS 값을 한꺼번에 채운다.
 // 그 뒤에 하나씩 고쳐도 되고, 그러면 화면에는 '직접 설정'으로 보인다 (Config.presetOf).
 //   startLevel·maxLevel — 미니게임 시작·최고 난이도
-//   diffUp·diffDown     — 정답·오답마다 계기판이 오르내리는 폭. 머무는 정답률 ≈ diffDown / (diffUp + diffDown)
+//   diffUp·diffDown     — 정답·오답 하나에 계기판이 오르내리는 폭 (게임이 끝날 때 답 2.5개로 환산해 한 번에). 머무는 정답률 ≈ diffDown / (diffUp + diffDown)
 //   questionTimeScale   — 문제 제한 시간 배율 (쉬운 단계의 EASY_TIME 과 겹쳐 곱한다)
 //   tolerance·maxDeviation — 페달 속도 허용 구역, 공이 화면 끝까지 밀려나는 편차
 //   rpmChangeAmount     — 오르막·내리막에서 목표 속도가 바뀌는 폭
@@ -144,7 +146,8 @@ export const SESSION_TRACKS = [
   { id: 'brain', label: '두뇌 게임만' },
 ];
 export const SESSION_DEFAULT = { min: 10, difficulty: 'normal', track: 'dual' }; // 화면을 열 때 미리 골라 둔 것
-const SESSION_ANSWERS_PER_MIN = 10; // 분당 답 수 어림값 (게임 하나에 문제 3개, 대개 10초 안팎 — docs/DEMO_BRIEF.md 'Round pacing')
+const SESSION_ANSWERS_PER_MIN = 10; // 분당 답 수 어림값 (게임 하나에 문제 3개, 대개 10초 안팎 — docs/DEMO_BRIEF.md 'Round pacing').
+// 계기판은 게임마다 답 ANSWERS_PER_GAME(2.5)개만큼 움직이고 (js/difficulty.js), 그 값이 답마다 옮기던 때의 평균이라 이 식은 그대로 둔다
 
 // 스테이션 흐름(운영 버전, js/demo.js)의 설정. 테스트 화면의 localStorage 값은 쓰지 않고 DEFAULT_CONFIG 위에 이것을 덮는다.
 // 그 위에 운영 메뉴의 '라운드 설정'(DEMO_SETTINGS 의 항목만)을 태블릿마다 저장해 덮는다.
@@ -166,8 +169,8 @@ export const DEMO_SETTINGS = [
   { key: 'multiplierTop', label: '최고 난이도(Lv8) 점수 배율 (Lv1 은 x1)', min: 1, max: 10, step: 0.5 },
   { key: 'difficulty', label: '난이도 방식', options: [['adaptive', '정답·오답에 따라 오르내림'], ['cycle', '한 바퀴 돌 때마다 +1']] },
   { key: 'startLevel', label: '시작 난이도', min: 1, max: 8, step: 1 },
-  { key: 'diffUp', label: '정답 하나에 난이도 + (오르내림 방식)', min: 0.05, max: 2, step: 0.05 },
-  { key: 'diffDown', label: '오답 하나에 난이도 − (오르내림 방식)', min: 0.05, max: 2, step: 0.05 },
+  { key: 'diffUp', label: '정답 하나에 난이도 + (오르내림 방식, 게임마다 답 2.5개로 환산)', min: 0.05, max: 2, step: 0.05 },
+  { key: 'diffDown', label: '오답 하나에 난이도 − (오르내림 방식, 게임마다 답 2.5개로 환산)', min: 0.05, max: 2, step: 0.05 },
   { key: 'maxLevel', label: '최고 난이도', min: 1, max: 8, step: 1 },
   { key: 'questionTimeScale', label: '문제 제한 시간 배율', min: 0.5, max: 3, step: 0.05 },
   { key: 'maxDeviation', label: '편차 한계 (±%, 공이 끝에 닿고 운동 점수 0)', min: 10, max: 100, step: 1, scale: 100 },

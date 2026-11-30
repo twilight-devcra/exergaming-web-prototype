@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ko" data-edition="app">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>로켓 사진 찍기 · 스케치</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=Nunito:wght@700;800;900&display=swap">
+  <link rel="stylesheet" href="../../../css/style.css">
+  <link rel="stylesheet" href="../../../css/themes.css">
+  <link rel="stylesheet" href="../../../app/app.css">
+  <link rel="stylesheet" href="../sketch.css">
+  <link rel="stylesheet" href="rocket.css">
+</head>
+<body data-theme="scenic">
+<script type="module">
+// 로켓 사진 찍기 목업 (2단계, 2회차). 설계 카드: docs/games/drafts/rocket.md. 판은 board.js 가 그린다.
+import { Sketch, Diagram } from '../sketch.js';
+import { drawBoard } from './board.js';
+import { RocketGame } from './rocket-game.js';
+
+const TITLE = RocketGame.title;
+const WATCH = '0!에 로켓을 찍으세요';
+
+// 한 화면: 머리 줄 + 판
+const shot = (id, caption, state, { msg = WATCH, kind = 'look' } = {}) => ({
+  id, caption,
+  render(stage) {
+    const { body } = Sketch.frame(stage, `${TITLE} · Lv.${state.level}`, msg, kind);
+    drawBoard(body, state);
+  },
+});
+
+// 필름 띠에 이미 든 사진들
+const GOOD = { rocket: 0.45, result: 'good' };
+const EARLY = { rocket: null, result: 'early' };
+const LATE = { rocket: null, result: 'late' };
+const DECOY = (kind) => ({ rocket: null, decoy: { kind, progress: 0.45 }, result: 'decoy' });
+
+const variants = (layout, prefix) => [
+  shot(`${prefix}-lv1`, 'Lv1: 속임수 없음 (되풀이 "1" 도, 지나가는 것도 없다). 3·2·1 가운데 "2" (박자 0.7초)', { level: 1, layout, bubble: '2' }),
+  shot(`${prefix}-lv3`, 'Lv3 (표준): 0! 과 함께 로켓이 들어온다 (이번엔 아래 → 위 레인. 레인은 문제마다 6가지 가운데 하나). 로켓이 화면에 있는 동안(1초)이 누를 때', { level: 3, layout, bubble: '0!', rocket: 0.45, lane: 2, photos: [GOOD, EARLY] }),
+  shot(`${prefix}-one`, 'Lv3 진짜 "1" 에 소행성이 휙 (0.85 박 만에 빠져나간다). 뭔가 지나가는 것만으로는 0! 이 아니다', { level: 3, layout, bubble: '1', decoy: { kind: 'asteroid', progress: 0.45 }, photos: [GOOD] }),
+  shot(`${prefix}-lure`, 'Lv3 미끼: 1 다음 박자에 0! 대신 "1" 이 한 번 더 (같은 째깍, 방울이 다시 튀어 나온다) + 혜성. 참아야 한다', { level: 3, layout, bubble: '1', again: 1, decoy: { kind: 'comet', progress: 0.4 }, photos: [GOOD, GOOD] }),
+  shot(`${prefix}-meteor`, '별똥별 (위에서 아래로 가파르게)', { level: 5, layout, bubble: '1', again: 1, decoy: { kind: 'meteor', progress: 0.35 }, photos: [GOOD, GOOD] }),
+  shot(`${prefix}-good`, '맞게 찍음: 번쩍임, 로켓이 든 사진이 필름 띠로 (✓). 오른쪽 → 왼쪽 레인', { level: 3, layout, bubble: '0!', rocket: 0.5, lane: 1, flash: true, pressed: true, photos: [GOOD, EARLY, GOOD] },
+    { msg: '로켓을 찍었어요', kind: 'good' }),
+  shot(`${prefix}-early`, '너무 빠름: 0! 전에 (3·2·1 이나 되풀이 "1" 에) 누름 → 빈 사진 (✕)', { level: 3, layout, bubble: '1', again: 1, flash: true, pressed: true, photos: [GOOD, GOOD, EARLY] },
+    { msg: '너무 빨랐어요', kind: 'bad' }),
+  shot(`${prefix}-decoyshot`, '미끼를 찍음: 혜성 사진, 로켓은 없다 (✕)', { level: 3, layout, bubble: '1', again: 1, decoy: { kind: 'comet', progress: 0.45 }, flash: true, pressed: true, photos: [GOOD, GOOD, DECOY('comet')] },
+    { msg: '로켓이 아니에요 · 혜성', kind: 'bad' }),
+  shot(`${prefix}-late`, '늦음: 로켓이 다 빠져나간 뒤 저절로 찍힌 빈 사진 (✕)', { level: 3, layout, bubble: '0!', photos: [GOOD, EARLY, LATE] },
+    { msg: '늦었어요', kind: 'bad' }),
+  shot(`${prefix}-edge`, '로켓이 반만 걸려도 맞힌 것: 0! 순간(코끝만) 또는 막 빠져나가는 순간(꼬리만)에 찍은 사진도 ✓', { level: 3, layout, bubble: '0!', rocket: 0.97, flash: true, pressed: true, photos: [{ rocket: 0.02, result: 'good' }, EARLY, { rocket: 0.97, result: 'good' }] },
+    { msg: '로켓을 찍었어요', kind: 'good' }),
+  shot(`${prefix}-lv5`, 'Lv5: 되풀이 "1" 이 박자에서 살짝 비껴 나온다 (0.3 박 늦게, 0! 이 나올 때를 예측하기 어렵게)', { level: 5, layout, bubble: '1', again: 1, photos: [GOOD, GOOD, GOOD] }),
+  shot(`${prefix}-lv7`, 'Lv7: "1" 이 두 번 되풀이 (3·2·1·1·1·0!). 두 번째 되풀이', { level: 7, layout, bubble: '1', again: 2, photos: [GOOD, EARLY, GOOD] }),
+  shot(`${prefix}-lv8`, 'Lv8 (가장 빠름, 박자 0.4초 · 누를 시간 0.35초): 마지막 문제의 0!, 위 → 아래 레인, 필름 띠 4칸 찼음', { level: 8, layout, bubble: '0!', rocket: 0.3, lane: 4, photos: [GOOD, LATE, DECOY('asteroid'), EARLY] }),
+];
+
+const introOf = (level) => ({ name: TITLE, level, steps: RocketGame.diagram(level), hint: RocketGame.hint(level) });
+const introShot = (id, level = 2) => ({ id, caption: level === 1 ? '소개 Lv1 (속임수 없음)' : '소개 Lv2~', render: (stage) => Sketch.intro(stage, introOf(level)) });
+
+Sketch.page({
+  title: '로켓 사진 찍기 (rocket) · 목업 4회차',
+  notes: `<p>설계 카드: <code>docs/games/drafts/rocket.md</code>. <b>눌러 보기: <a href="play.html">play.html</a></b>. 한 판에 5문제, 필름 띠 5칸이 진행 표시를 겸한다. 제한 시간 막대는 없다 (로켓이 화면을 지나가는 시간이 곧 제한 시간).</p>
+    <p>1회차 의견: 셔터를 뷰파인더 안으로 (작게, 글자 없이) · 뷰파인더와 로켓은 단순하게 · 미끼는 "1" 이 한 번 더 나오는 것. 눌러 보기 중 의견: 로켓이 진짜 신호에만 나오면 뷰파인더만 봐도 되므로, '1' 박자에 자연의 것(혜성 · 별똥별 · 소행성)이 지나가게 했다 (비행 물체처럼 보이는 것은 쓰지 않는다) · 휴대폰 셔터는 그 자리에서 둥글게 · 태블릿 A 의 필름 띠 그대로.</p>`,
+  groups: [
+    { title: '태블릿 1280×800', shots: [...variants('tablet', 't'), introShot('intro1', 1), introShot('intro')] },
+    { title: '휴대폰 390×844', device: 'phone', notes: '판 자리 330×494.', shots: [...variants('phone', 'p').filter((one) => /-(lv1|lv3|one|lure|good|early|decoyshot|late|edge|lv8)$/.test(one.id)), introShot('p-intro')] },
+    { title: '작은 휴대폰 360×640', device: 'phone-small', notes: '판 자리 300×339 라 같은 배치가 통째로 줄어든다.', shots: variants('phone', 's').filter((one) => /-(lv3|lv8)$/.test(one.id)) },
+  ],
+});
+</script>
+</body>
+</html>

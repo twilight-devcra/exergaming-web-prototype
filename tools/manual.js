@@ -141,6 +141,7 @@ function formatValue(key, value) {
 (async () => {
   const { GAME_TYPES } = await load('js/games/index.js');
   const { DEFAULT_CONFIG, EASY_TIME, BASE_LEVEL, Config } = await load('js/config.js');
+  const { ANSWERS_PER_GAME } = await load('js/difficulty.js');
   // 결과 화면 두뇌 그래프의 영역 (tools/targets.js 의 DOMAINS 와는 다른 목록)
   const { DOMAINS: GRAPH_DOMAINS, DOMAIN_GAMES } = await load('js/abilities.js');
   const configSource = read('js/config.js');
@@ -185,7 +186,7 @@ function formatValue(key, value) {
   readme.push(`- **제한 시간** = (기본 시간 + 단위 시간 × N)초 × 쉬운 단계 배율 × 라운드 난이도의 \`questionTimeScale\`. N은 게임마다 정한 문제 크기(빈칸 수, 조각 수 등)이며, 게임별 문서에 적었습니다. 입력을 받기 시작한 시점부터 게임 시계 기준으로 잽니다 (\`js/config.js\`의 \`questionTime\`).`);
   const multipliers = Array.from({ length: LEVEL_COUNT }, (_, i) => `Lv${i + 1} ×${Config.levelMultiplier(DEFAULT_CONFIG, i + 1).toFixed(2)}`);
   readme.push(`- **점수 배율** (기본 설정): ${multipliers.join(' · ')}`);
-  readme.push(`- **난이도 자동 조절** (기본 \`adaptive\`): 모든 게임이 하나의 난이도 값을 공유합니다. 정답이면 +${DEFAULT_CONFIG.diffUp}, 오답·시간 초과면 −${DEFAULT_CONFIG.diffDown}이고, 다음 게임의 레벨은 이 값의 정수 부분입니다. 활성화된 게임이 ${DEFAULT_CONFIG.diffGamesRef}종보다 많으면 두 증감 폭에 (${DEFAULT_CONFIG.diffGamesRef} / 게임 수)를 곱합니다. 운영 버전에서는 세션 길이와 난이도 설정에 따라 이 값을 따로 정합니다 (\`Config.session\`).`);
+  readme.push(`- **난이도 자동 조절** (기본 \`adaptive\`): 모든 게임이 하나의 난이도 값을 공유합니다. 정답 하나에 +${DEFAULT_CONFIG.diffUp}, 오답·시간 초과 하나에 −${DEFAULT_CONFIG.diffDown}이지만, 값은 게임이 끝날 때 한 번만 움직입니다: 그 게임에서 맞힌 비율과 틀린 비율로 답 ${ANSWERS_PER_GAME}개만큼 (문제 수와 상관없이 게임마다 같은 무게). 다음 게임의 레벨은 이 값의 정수 부분입니다. 활성화된 게임이 ${DEFAULT_CONFIG.diffGamesRef}종보다 많으면 두 증감 폭에 (${DEFAULT_CONFIG.diffGamesRef} / 게임 수)를 곱합니다. 운영 버전에서는 세션 길이와 난이도 설정에 따라 이 값을 따로 정합니다 (\`Config.session\`).`);
   readme.push(`- **두뇌 그래프** (결과 화면): 인지 영역(${GRAPH_DOMAINS.map((domain) => domain.name).join(' · ')})마다 그 영역을 쓰는 게임들의 정답률을 보여 줍니다. 게임마다 주 영역은 1, 부분 영역은 0.5 의 비중으로 셉니다. 영역 축 뒤에 답하는 속도(문제마다 제한 시간 가운데 남긴 몫)와 운동(목표 속도를 지킨 비율) 축이 붙습니다.`);
   readme.push(`- ${LEGEND}`);
   readme.push('');

@@ -592,6 +592,7 @@ const App = {
 
   makeHost(GameType, stage, level, multiplier, generation) {
     const startClock = this.clock;
+    const answers = { right: 0, total: 0 }; // 이 게임의 정답·오답 수 (난이도 계기판은 게임이 끝날 때 한 번 옮긴다)
     return {
       stage,
       level,
@@ -604,6 +605,8 @@ const App = {
       // 문제 하나의 제한 시간. load = 그 문제의 일의 양 (config.questionTime 참고). 다 되면 onOut 을 부른다
       timer: (load, onOut) => this.startQuestionTimer(GameType, stage, level, load, onOut, generation),
       stopTimer: () => this.stopQuestionTimer(),
+      // 게임이 스스로 재는 제한 시간 (막대 · 똑딱 소리 없음, 배율 없음). 답하는 속도에만 쓴다 — 로켓 사진 찍기처럼 막대가 신호를 드러내는 게임
+      limit: (seconds) => this.setQuestionLimit(GameType, seconds, generation),
       // 세션 기록 (js/session-log.js). question = 입력을 받기 시작한 문제의 내용, input = 답 도중의 입력, answer = 최종 답.
       // 문제를 보여 준 뒤 한참 있다가 입력이 열리는 게임은 question(data, false) 로 띄우고 열리는 순간 open() 을 부른다
       question: (data, open = true) => generation === this.generation && this.log.question(GameType.id, level, data, open),
@@ -615,11 +618,14 @@ const App = {
         if (this.state === 'play') this.roundStats.think(GameType.id, thinkMs, first, !!data.timedOut, this.questionLimitMs);
         this.questionLimitMs = null;
       },
-      // 게임들은 정답에 Sfx.GOOD, 오답에 Sfx.BAD 를 울린다. 그 둘만 가로채 연속 정답을 세고 보상을 키운다.
+      // 게임들은 정답에 Sfx.GOOD, 오답에 Sfx.BAD 를 울린다. 그 둘만 가로채 연속 정답을 세고 보상을 키우고, 난이도 계기판에 쓸 답을 센다.
       // (게임 쪽 코드를 건드리지 않고 한 곳에서 보상을 다룰 수 있다)
       sfx: (name) => {
-        if (name === Sfx.GOOD) return this.hit(true);
-        if (name === Sfx.BAD) return this.hit(false);
+        if (name === Sfx.GOOD || name === Sfx.BAD) {
+          answers.right += name === Sfx.GOOD ? 1 : 0;
+          answers.total++;
+          return this.hit(name === Sfx.GOOD);
+        }
         this.audio.sfx(name);
       },
       award: (points, anchor, prefix = '') => {
@@ -635,6 +641,7 @@ const App = {
         if (generation !== this.generation || this.state !== 'play') return;
         this.roundStats.record(GameType.id, result, level, this.clock - startClock);
         this.log.event('game_end', { game: GameType.id, ...result });
+        this.adjustDifficulty(answers);
         // 한 게임을 다 맞혔으면 따로 축하한다. 게임마다 넣지 않고 여기서 한 번에 처리한다.
         if (!result.cleared) return this.nextGame();
         this.audio.sfx(Sfx.CLEAR);
@@ -673,6 +680,14 @@ const App = {
     bar.firstChild.style.transform = 'scaleX(1)';
     this.questionCountdown = { startClock: this.clock, limitMs, onOut, generation, bar, ticksLeft: 3 };
     this.log.event('timer_start', { game: GameType.id, load, limitMs });
+  },
+
+  // 막대 없이 이 문제의 제한 시간만 적어 둔다 (host.limit). 시간이 다 되는 것은 게임이 스스로 알린다 (answer 의 timedOut)
+  setQuestionLimit(GameType, seconds, generation) {
+    if (generation !== this.generation) return;
+    this.questionCountdown = null;
+    this.questionLimitMs = seconds * 1000;
+    this.log.event('timer_start', { game: GameType.id, load: seconds, limitMs: this.questionLimitMs, bar: false });
   },
 
   // 답을 고르면 멈춘다. 막대는 남은 만큼 멈춘 채로 둔다 (얼마나 빨랐는지 보인다)
@@ -765,7 +780,6 @@ const App = {
   // 연속 정답은 점수에 손대지 않는다. 운동 점수와 인지 점수의 균형을 흔들지 않으면서
   // '지키고 싶은 것'만 하나 만들어 주는 게 목적이다.
   hit(ok) {
-    this.adjustDifficulty(ok);
     const streakBefore = this.roundStats.answered(ok);
     if (ok) {
       const { streak } = this.roundStats;
@@ -781,12 +795,13 @@ const App = {
     ScoreHud.renderStreak(this.roundStats.streak);
   },
 
-  // adaptive 난이도 계기판을 옮기고 세션 로그에 적는다 (js/difficulty.js)
-  adjustDifficulty(ok) {
-    const scale = this.difficulty.answered(ok);
+  // 게임 하나가 끝나면 adaptive 난이도 계기판을 한 번 옮기고 세션 로그에 적는다 (js/difficulty.js).
+  // answers = 그 게임의 { right, total } (정답·오답 소리를 낸 답. 그만둔 게임은 옮기지 않는다)
+  adjustDifficulty(answers) {
+    const scale = this.difficulty.gameDone(answers.right, answers.total);
     if (scale == null) return;
     // eslint-disable-next-line id-length -- 세션 로그 형식
-    this.log.event('difficulty', { ok, diff: Math.round(this.difficulty.value * 100) / 100, k: Math.round(scale * 1000) / 1000 });
+    this.log.event('difficulty', { right: answers.right, total: answers.total, diff: Math.round(this.difficulty.value * 100) / 100, k: Math.round(scale * 1000) / 1000 });
   },
 
   // 점수는 바로 더하고, 화면의 점수판은 점수가 도착했을 때 올린다 (js/score-hud.js).

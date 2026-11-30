@@ -176,7 +176,7 @@
     path: '길 따라 그리기', symbol: '심볼 위치 외우기', arith: '사칙연산 역산', count: '우세한 색 찾기', fit: '빈자리 채우기',
     seek: '숨은 순서 찾기', cover: '가린 숫자 더하기', ladder: '사다리 타기', pipe: '배관 타기', novel: '없던 그림 찾기', track: '공 따라가기',
     follow: '지시 따르기', pair: '짝 없는 것 찾기', box: '상자 속 과일 세기', compare: '두 그림 비교하기', coin: '동전 세기',
-    recall: '차례대로 외우기', chain: '조각 잇기', blank: '같은 글자 넣기', safe: '금고 열기', art: '그림 조각 기억하기', slit: '물고기 엿보기',
+    recall: '차례대로 외우기', chain: '조각 잇기', blank: '같은 글자 넣기', safe: '금고 열기', art: '그림 조각 기억하기', slit: '물고기 엿보기', rocket: '로켓 사진 찍기',
   };
   const clockText = (milliseconds, tenths = true) => {
     if (milliseconds == null || !isFinite(milliseconds)) return '–';
@@ -889,6 +889,31 @@
       });
       const width = Math.max(pad * 2 + svgs.length * (cardWidth + gap), 260);
       return svg(width, top + cardHeight + 32, body, '보기 물고기');
+    },
+
+    // 로켓 사진 찍기: 카운트 차례 (되풀이 '1' 과 미끼) 와 찍힌 사진 (로그에 남긴 svg)
+    rocket(question, inputs, answer) {
+      const data = question.data, pad = 8, beatWidth = 34, top = 18;
+      const names = { comet: '혜성', meteor: '별똥별', asteroid: '소행성' };
+      const beats = [['3', null], ['2', null], ['1', (data.decoys || [])[0]]];
+      for (let i = 0; i < (data.repeats || 0); i++) beats.push(['1', data.decoys[i + 1], true]);
+      beats.push(['0!', null]);
+      let body = `<text x="${pad}" y="12" font-size="11" class="b-mut">카운트 (${data.nth || 1}번째 문제 · 한 박 ${data.beat}초 · 찍을 시간 ${data.window}초${data.late ? ' · 첫 되풀이 늦게' : ''}${data.repeats ? ` · 마지막 1→0! ${data.gap}박` : ''})</text>`;
+      beats.forEach(([label, decoy, again], i) => {
+        const x = pad + i * beatWidth + 15;
+        body += `<circle cx="${x}" cy="${top + 16}" r="14" fill="${label === '0!' ? '#1a7f3c' : again ? '#f2b928' : '#e6e8ef'}"/>`;
+        body += `<text x="${x}" y="${top + 21}" text-anchor="middle" font-size="13" font-weight="700" fill="${label === '0!' ? '#fff' : '#151b38'}">${label}</text>`;
+        if (decoy) body += `<text x="${x}" y="${top + 44}" text-anchor="middle" font-size="9" class="b-mut">${names[decoy] || decoy}</text>`;
+      });
+      const photoTop = top + 56, photoWidth = 192, photoHeight = 108;
+      if (answer && answer.photo) {
+        body += `<text x="${pad}" y="${photoTop - 4}" font-size="11" class="b-mut">찍힌 사진</text>`;
+        body += answer.photo.replace(/^<svg class="photo" /, `<svg x="${pad}" y="${photoTop}" width="${photoWidth}" height="${photoHeight}" `);
+        const why = { good: '로켓', early: '너무 빠름', decoy: '미끼', late: '늦음 (저절로 찍힘)' }[answer.result] || '';
+        body += `<text x="${pad + photoWidth + 10}" y="${photoTop + 20}" font-size="12" class="b-ink2">${why}${answer.rocketAt != null ? ` · 로켓 ${Math.round(answer.rocketAt * 100)}% 자리` : ''}</text>`;
+      }
+      const width = Math.max(pad * 2 + beats.length * beatWidth, pad * 2 + photoWidth + 150, 260);
+      return svg(width, photoTop + photoHeight + pad, body, '카운트와 찍힌 사진');
     },
   };
 

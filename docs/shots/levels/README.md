@@ -232,3 +232,13 @@
 | 장면 | Lv1 | Lv4 | Lv8 |
 |---|---|---|---|
 | 지나가는 중 | <img src="slit-lv1-1-watch.png" width="260"> | <img src="slit-lv4-1-watch.png" width="260"> | <img src="slit-lv8-1-watch.png" width="260"> |
+
+## 로켓 사진 찍기 (`rocket`)
+
+3 · 2 · 1 다음 0! 이 나오면 바로 셔터를 눌러 날아가는 로켓을 찍는다. 장면은 첫 문제에서 로켓이 지나가는 길의 40% 쯤 (레인은 문제마다 바뀐다).
+
+**Lv1 → Lv4 → Lv8**: 속임수 없음 · 한 박 0.7초 · 찍을 시간 1.5초 → 되풀이 '1' 과 미끼 · 0.48초 · 0.81초 → 되풀이 '1' 이 세 번까지 · 늦은 되풀이 · 간격이 흔들림 · 거의 모든 '1' 에 미끼 · 0.4초 · 0.35초
+
+| 장면 | Lv1 | Lv4 | Lv8 |
+|---|---|---|---|
+| 로켓이 지나가는 중 | <img src="rocket-lv1-1-fly.png" width="260"> | <img src="rocket-lv4-1-fly.png" width="260"> | <img src="rocket-lv8-1-fly.png" width="260"> |

@@ -12,6 +12,7 @@
  * @property {() => number} now    게임 시계 (ms). 일시정지·운영 메뉴·소개 중에는 멈춘다
  * @property {(load: number, onOut: () => void) => void} timer  문제 하나의 제한 시간. load = 일의 양 (config.questionTime)
  * @property {() => void} stopTimer
+ * @property {(seconds: number) => void} limit  게임이 스스로 재는 제한 시간 (막대 없음). 답하는 속도에만 쓴다
  * @property {(data: object, open?: boolean) => void} question  세션 기록: 입력을 받기 시작한 문제
  * @property {() => void} open     question(data, false) 로 띄운 문제의 입력이 열리는 순간
  * @property {(data: object) => void} input   세션 기록: 답 도중의 입력

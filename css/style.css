@@ -2296,3 +2296,60 @@ body.demo:has(#login.active, #history.active, #setup.active) #op-corner { displa
     text-align: center;
   }
 }
+
+/* 로켓 사진 찍기 (js/games/rocket.js): 필름 띠 | 뷰파인더 (태블릿) · 뷰파인더 / 필름 띠 / 셔터 (휴대폰).
+   크기는 모두 --u 의 배수 (게임이 판 자리를 재어 --u 를 정한다. 설계 크기는 rocket.js 의 TABLET_SIZE · PHONE_SIZE).
+   뷰파인더는 납작하고 단순하게: 단색 밤하늘, 별 몇 개. 색은 그림 안에 정해 둔다 (화면 스타일과 상관없이) */
+.rk-wrap { --u: 1px; display: flex; align-items: center; justify-content: center; gap: calc(18 * var(--u)); height: 100%; color: var(--ink); }
+.rk-view { position: relative; flex: none; width: calc(580 * var(--u)); aspect-ratio: 16 / 9; border-radius: calc(14 * var(--u)); overflow: hidden; background: #151b38; }
+.rk-scene { display: block; width: 100%; height: 100%; }
+.rk-flash { position: absolute; inset: 0; background: #fff; opacity: 0.85; pointer-events: none; }
+.rk-flash.fade { animation: rk-flash 0.45s ease-out forwards; }
+@keyframes rk-flash { from { opacity: 0.85; } to { opacity: 0; } }
+/* 신호 방울 (뷰파인더 왼쪽 위): 3·2·1 은 흰 원에 짙은 글자, 0! 은 초록 원에 흰 글자. 박자마다 다시 톡 튀어 나온다 */
+.rk-bubble {
+  --size: calc(104 * var(--u));
+  position: absolute; top: 7%; left: 4%;
+  width: var(--size); height: var(--size); border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  background: #f4f6fb; color: #151b38; font-family: var(--font-num); line-height: 1;
+}
+.rk-bubble b { font-size: calc(var(--size) * 0.6); font-weight: 900; }
+.rk-bubble.go { background: var(--good); color: #fff; }
+.rk-bubble.go b { font-size: calc(var(--size) * 0.48); letter-spacing: -0.02em; }
+.rk-bubble.idle { background: rgba(244, 246, 251, 0.14); }
+.rk-bubble.pop { animation: rk-pop 0.18s ease-out; }
+@keyframes rk-pop { from { transform: scale(0.72); opacity: 0.4; } }
+/* 셔터: 카메라 앱 모양 (고리 안에 원, 그 안에 카메라). 태블릿은 뷰파인더 오른쪽 아래 (뷰파인더 높이의 약 40%) */
+.rk-shutter {
+  --size: calc(132 * var(--u)); --rk-lens: #fff;
+  width: var(--size); height: var(--size); min-width: 56px; min-height: 56px; border-radius: 50%; padding: 0; cursor: pointer;
+  border: calc(var(--size) * 0.07) solid #fff; background: transparent;
+  display: flex; align-items: center; justify-content: center; touch-action: manipulation;
+}
+.rk-shutter i { width: 80%; height: 80%; border-radius: 50%; background: #fff; color: #151b38; display: flex; align-items: center; justify-content: center; transition: transform 0.08s; }
+.rk-cam { width: 52%; height: auto; }
+.rk-shutter.pressed i { transform: scale(0.82); background: #dfe3ee; }
+.rk-view .rk-shutter { position: absolute; right: 4%; bottom: 7%; }
+/* 필름 띠 5칸 (태블릿은 세로). 찍은 사진은 작은 뷰파인더 그림 + 왼쪽 위 ✓/✕ */
+.rk-strip { display: flex; flex-direction: column; gap: calc(6 * var(--u)); padding: calc(6 * var(--u)); background: #262b36; border-radius: calc(10 * var(--u)); }
+.rk-frame { position: relative; width: calc(96 * var(--u)); aspect-ratio: 16 / 9; border-radius: calc(4 * var(--u)); background: #11141b; overflow: hidden; box-shadow: inset 0 0 0 2px #3b4252; }
+.rk-frame.cur { box-shadow: inset 0 0 0 3px var(--accent); }
+.rk-frame.good { box-shadow: 0 0 0 3px var(--good); }
+.rk-frame.bad { box-shadow: 0 0 0 3px var(--bad); }
+.rk-thumb { display: block; width: 100%; height: 100%; }
+.rk-badge {
+  position: absolute; left: calc(3 * var(--u)); top: calc(3 * var(--u)); width: calc(22 * var(--u)); height: calc(22 * var(--u)); border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; font-size: calc(14 * var(--u)); font-weight: 900; color: #fff;
+}
+.rk-frame.good .rk-badge { background: var(--good); }
+.rk-frame.bad .rk-badge { background: var(--bad); }
+/* 휴대폰: 뷰파인더 · 필름 띠(가로) · 둥근 셔터를 위에서 아래로. 셔터는 밝은 판 위라 짙은 고리와 원 */
+.rk-wrap.phone { flex-direction: column; gap: calc(16 * var(--u)); }
+.rk-wrap.phone .rk-view { width: calc(330 * var(--u)); border-radius: calc(12 * var(--u)); }
+.rk-wrap.phone .rk-bubble { --size: calc(76 * var(--u)); }
+.rk-wrap.phone .rk-strip { flex-direction: row; gap: calc(5 * var(--u)); padding: calc(5 * var(--u)); border-radius: calc(8 * var(--u)); }
+.rk-wrap.phone .rk-frame { width: calc(56 * var(--u)); }
+.rk-wrap.phone .rk-badge { width: calc(18 * var(--u)); height: calc(18 * var(--u)); font-size: calc(11 * var(--u)); left: calc(2 * var(--u)); top: calc(2 * var(--u)); }
+.rk-wrap.phone > .rk-shutter { --size: calc(120 * var(--u)); --rk-lens: #151b38; border-color: #151b38; }
+.rk-wrap.phone > .rk-shutter i { background: #151b38; color: #fff; }
+.rk-wrap.phone > .rk-shutter.pressed i { background: #3a4266; }

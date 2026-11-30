@@ -23,7 +23,7 @@ const WIDTH = 1600;
 const HEIGHT = 1000;
 const SCALE = 1.6; // 2560 × 1600 (docs/shots 의 다른 레벨 사진과 같은 크기)
 const ESSENCE_LEVEL = 4;
-const ALL_GAMES = ['path', 'symbol', 'arith', 'count', 'fit', 'seek', 'cover', 'pipe', 'novel', 'track', 'follow', 'pair', 'box', 'compare', 'coin', 'recall', 'chain', 'blank', 'safe', 'art', 'slit'];
+const ALL_GAMES = ['path', 'symbol', 'arith', 'count', 'fit', 'seek', 'cover', 'pipe', 'novel', 'track', 'follow', 'pair', 'box', 'compare', 'coin', 'recall', 'chain', 'blank', 'safe', 'art', 'slit', 'rocket'];
 
 function serve() {
   const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json', '.png': 'image/png', '.woff2': 'font/woff2' };
@@ -158,6 +158,11 @@ const HELPERS = `
     async slit(name) {
       const at = await page.eval(`__s.until(() => __s.phase() === 'input')`);
       await frozenShot(name('1-watch'), `${at} + __s.game().spec.pass * 450`);
+    },
+    // 0! 에 로켓이 날아 들어와 지나가는 길의 40% 쯤 (첫 문제. 레인과 누를 수 있는 시간이 문제·레벨마다 다르다)
+    async rocket(name) {
+      const at = await page.eval(`__s.until(() => __s.phase() === 'input')`);
+      await frozenShot(name('1-fly'), `${at} + __s.game().spec.window * 400`);
     },
     // ★ 이 뜬 공 · Lv8 은 움직이는 중(공끼리 겹쳐 지나간다) · Lv4 는 멈춘 뒤 고르는 화면
     async track(name, level) {

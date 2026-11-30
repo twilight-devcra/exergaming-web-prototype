@@ -87,7 +87,7 @@
 | `calib_end` | `baseline`, `measured`, `samples`, `fallback` | 측정 끝. `measured` 가 `config.minRpm` 보다 낮으면 `fallback: true` 이고 `baseline` 은 대체값. 이어서 3초 카운트다운 |
 | `play_start` | | 카운트다운 끝 (GO) |
 | `game_start` | `game`, `level`, `mult`, `diff` | 인지 게임 하나 시작 (소개 화면이 뜬 순간). `diff` 는 그때의 난이도 계기판 값 (`config.difficulty: 'adaptive'` 일 때 `level` = 그 정수 부분) |
-| `difficulty` | `ok`, `diff` | 답 하나에 따라 난이도 계기판이 움직임 (`adaptive` 일 때만) |
+| `difficulty` | `right`, `total`, `diff`, `k` | 게임 하나가 끝나 난이도 계기판이 움직임 (`adaptive` 일 때만). `right` / `total` = 그 게임에서 맞힌 답 / 모든 답, `k` = 켜 둔 게임 수에 따른 배율. 2026-11-30 전에는 답마다 `ok` 와 함께 남겼다 |
 | `game_end` | `game`, `cleared`, `correct`, `total` | 게임 하나 끝 |
 | `game_abort` | `game`, `cleared`, `correct`, `total` | 라운드가 끝나며 진행 중이던 게임이 중단됨. 이 게임의 마지막 `question` 에는 `answer` 가 없을 수 있다 |
 | `points` | `game`, `pts` | 인지 게임 점수 지급 |
@@ -281,6 +281,15 @@
 | `answer` | `choice`: 고른 보기 번호, 시간 초과면 null · `early`: 물고기가 처음 다 지나가기 전에 골랐는가 |
 
 문제는 입력을 받은 채로(`question(..., false)`) 띄우고, 물고기가 처음 다 지나간 순간 `open` 을 남긴다. 그 전에 고르면 `open` 을 남기고 바로 `answer` 를 남긴다. 제한 시간의 `load` 는 초이고 (레벨의 볼 횟수에서 셈한다), 처음 다 지나간 뒤부터 잰다. 물고기는 씨앗만으로도 `fishQuestion(seed, 레벨)` (`js/games/slit-fish.js`) 로 다시 만들 수 있지만, 생성기가 바뀌어도 그때 본 물고기를 보이도록 svg 를 함께 남긴다.
+
+**`rocket` 로켓 사진 찍기** — 게임 하나에 문제 다섯 (2026-11-30 부터)
+
+| 이벤트 | 필드 |
+|---|---|
+| `question` | `nth`: 몇 번째 문제 (1~5) · `repeats`: 진짜 '1' 다음에 '1' 을 더 보인 횟수 (0 = 바로 0!) · `late`: 첫 되풀이가 0.3 박 늦었나 · `gap`: 마지막 '1' 에서 0! 까지 (박) · `decoys`: '1' 박자마다 지나간 미끼 (`comet` `meteor` `asteroid`, 없으면 null. [진짜 '1', 첫 되풀이, …]) · `decoyLanes`: 그 미끼들의 레인 · `lane`: 로켓의 레인 (0~5, `js/games/rocket-sky.js` 의 `LANES`) · `beat`: 한 박 (초) · `window`: 로켓이 지나가는 시간 = 찍을 수 있는 시간 (초) |
+| `answer` | `result`: `good` (로켓을 찍음) · `early` (0! 전에 빈 사진) · `decoy` (0! 전에 미끼 사진) · `late` (로켓이 다 지나가 저절로 찍힌 빈 사진) · `early`: early 또는 decoy · `decoyInPhoto`: 사진에 든 미끼 · `rocketAt`: 찍은 순간 로켓이 지나간 몫 (0~1, good 일 때) · `photo`: 찍힌 사진 svg (다시 보기용, 2KB 안팎) |
+
+문제는 입력을 받은 채로(`question(..., false)`) 띄우고 (0! 전에 누르면 틀린 것), 0! 순간 `open` 을 남긴다. 그래서 0! 전에 누른 답의 `ms` 는 null 이고, 나머지는 0! 에서 누를 때까지의 반응 시간이다. 제한 시간 막대는 없고 (막대가 0! 과 함께 나타나면 그것이 신호가 된다) `timer_start` 에 `bar: false` 와 `limitMs` = 찍을 수 있는 시간을 남긴다 (`host.limit`, 쉬운 단계 · 라운드 배율 없음). 시간이 다 되면 게임이 `timedOut` 인 답을 남긴다.
 
 ## `keys`
 

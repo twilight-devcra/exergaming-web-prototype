@@ -118,6 +118,7 @@ const GAME_TARGETS = {
   safe: ['speed', 'reasoning', '~calc', '~wm'],
   art: ['stm', 'assoc', '~discrim'],
   slit: ['construct', '~tracking', '~discrim'],
+  rocket: ['inhibition', 'speed', '~selective'],
 };
 
 // 기획만 된 게임 (아직 js/games 에 없다)

@@ -1,4 +1,4 @@
 api/data/
 tools/.cache/
 .claude/settings.local.json
-tools/sketch/calib/
+tools/sketch/*/

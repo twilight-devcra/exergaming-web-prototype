@@ -19,9 +19,9 @@ Work out which stage the idea is at from `docs/games/drafts/<id>.md` (its **Stat
 3. Add the draft to the table in `docs/games/drafts/README.md`.
 
 ## Stage 2: mockup
-1. Create `tools/sketch/<id>/` with `board.js` (a `drawBoard(body, state)` that renders one hand-written state), `index.html` (the shots) and `<id>.css`. Copy the `<head>` from `tools/sketch/safe/index.html`.
+1. Create `tools/sketch/<id>/` with `board.js` (a `drawBoard(body, state)` that renders one hand-written state), `index.html` (the shots) and `<id>.css`. Use the `<head>` in `tools/sketch/README.md`. The folder is gitignored and stays on this machine; only the harness is in the repo.
 2. Shots: Lv1 · standard level · wrong-answer feedback · success · each level where a new rule appears · the densest level · intro screens via `Sketch.intro` with a `diagram(level)`-style SVG built from `js/diagram.js`. Draw them in **2–3 layout or style variants** as separate groups.
-3. **Phone layout, designed separately.** The phone board is narrow and tall (330×494 on 390×844), the opposite of the tablet's 1136×337, so a tablet layout doesn't carry over. Add a `phone` layout to `board.js` (usually one top-to-bottom stack), and add groups with `device: 'phone'` (the same key shots) and `device: 'phone-small'` (standard and densest level). Size the phone board in multiples of one unit and scale it to the measured board area, like `fitPhone` in `tools/sketch/safe/board.js`. Never let it grow above design size. The app's own phone rules (title above the instruction line, smaller scenic card, stacked intro diagrams) apply automatically, because each shot is an iframe at the device's size.
+3. **Phone layout, designed separately.** The phone board is narrow and tall (330×494 on 390×844), the opposite of the tablet's 1136×337, so a tablet layout doesn't carry over. Add a `phone` layout to `board.js` (usually one top-to-bottom stack), and add groups with `device: 'phone'` (the same key shots) and `device: 'phone-small'` (standard and densest level). Size the phone board in multiples of one unit (`--u`, 1px at design size), measure it, and shrink `--u` so it fits the board area, as the real games do with `ResizeObserver`. Never let it grow above design size. The app's own phone rules (title above the instruction line, smaller scenic card, stacked intro diagrams) apply automatically, because each shot is an iframe at the device's size.
 4. Run `node tools/sketch/shoot.js <id> <job tmp dir>` and **look at the PNGs**. It prints each shot's board area, the smallest tap target (⚠ under 56 px) and ⚠ 넘침 for overflow. Fix overflow and clipping before showing the user. The densest level is the real test, on the tablet and on the 390×844 phone. If 360×640 can't reach 56 px, report it as a decision for the user instead of hiding it.
 5. Add a short "Mockup verdict" section to the card: what fits on the tablet and the phone, what doesn't, the recommended variant. Fold any design changes back into the card.
 
@@ -34,8 +34,8 @@ Work out which stage the idea is at from `docs/games/drafts/<id>.md` (its **Stat
 
 ## After each stage
 - Update **Status** in the card and the drafts table.
-- Commit on a branch: the card, the sketch files and the README rows. Don't touch `js/` or `css/`.
-- Report: what to look at (the local URL `http://localhost:5173/tools/sketch/<id>/`, and `/dev/tools/sketch/<id>/` once merged to dev), the open questions from the card with your recommendations, and what the next stage would answer.
+- Commit on a branch: the card and the README rows (`tools/sketch/<id>/` is gitignored, so the sketch itself isn't committed). Don't touch `js/` or `css/`.
+- Report: what to look at (the local URL `http://localhost:5173/tools/sketch/<id>/`), the open questions from the card with your recommendations, and what the next stage would answer.
 
 ## Building (only after the sketch is approved)
 Follow the checklist in `docs/NEW_GAMES_BRIEF.md`. Move `board.js` and the sketch's game class into `js/games/<id>.js`, write the real generator, and keep the card as the design record (set Status to built).

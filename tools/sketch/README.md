@@ -8,7 +8,24 @@ node tools/sketch/shoot.js <id> [저장 폴더]  # 모든 화면을 그 기기 �
                                             # 화면마다 판 자리 크기 · 가장 작은 누르는 칸(56px 미만 ⚠) · 넘침(⚠) 을 찍는다
 ```
 
-`dev` 에 올리면 태블릿에서 `https://twilight-devcra.github.io/exergaming-web-prototype/dev/tools/sketch/<id>/` 로 볼 수 있습니다 (휴대폰도 같은 주소).
+저장소에는 도구(이 README · `sketch.js` · `sketch.css` · `shoot.js`)만 들어 있습니다. 게임마다의 스케치 폴더(`<id>/`)는 `.gitignore` 로 빼 두어 만든 컴퓨터에만 남습니다. 결정은 설계 카드(`docs/games/drafts/<id>.md`)에 적습니다.
+
+스케치 페이지의 `<head>` 는 이렇게 시작합니다 (`<id>.css` 는 그 스케치의 스타일):
+
+```html
+<html lang="ko" data-edition="app">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=Nunito:wght@700;800;900&display=swap">
+  <link rel="stylesheet" href="../../../css/style.css">
+  <link rel="stylesheet" href="../../../css/themes.css">
+  <link rel="stylesheet" href="../../../app/app.css">
+  <link rel="stylesheet" href="../sketch.css">
+  <link rel="stylesheet" href="<id>.css">
+</head>
+<body data-theme="scenic">
+```
 
 ## 파일
 

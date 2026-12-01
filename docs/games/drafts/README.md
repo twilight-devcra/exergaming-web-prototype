@@ -11,7 +11,7 @@ New minigames go through three cheap stages before anyone writes `js/games/<id>.
 
 Stop after each stage for a verdict. Record the verdict in the card, update **Status**, and only then move on. Claude runs the stages with the `/game-draft` skill (`.claude/skills/game-draft/`).
 
-The sketch harness is described in [tools/sketch/README.md](../../../tools/sketch/README.md).
+The sketch harness is described in [tools/sketch/README.md](../../../tools/sketch/README.md). Only the harness is in the repo: each game's `tools/sketch/<id>/` folder is gitignored and stays on the machine that made it, so the sketch links in the cards below only open there. The card records the verdicts.
 
 When a game is built, keep its card. It records why the design is the way it is, and the generated manual page in `docs/games/` doesn't.
 

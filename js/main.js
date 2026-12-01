@@ -27,6 +27,11 @@ const SLOPE_PATTERN = [0, 1, 0, -1]; // 평지 → 오르막(빠르게) → 평�
 const SLOPE_MESSAGES = { 1: '오르막! 조금 더 빠르게', '-1': '내리막! 조금 더 천천히', 0: '평지! 원래 속도로' };
 const SHIFT_LEAD_SEC = 0.8;  // 화면이 넓어지고 안내를 읽을 시간. 그 뒤에 목표 속도가 움직이기 시작한다
 const SHIFT_OUT_MS = 650;    // 화면이 다시 줄어드는 시간. 그 뒤에 다음 인지 게임이 나온다
+const CALIB_WARN_SEC = 3;    // 측정이 이만큼 남으면 '끝나도 계속 밟으세요' 라고 미리 알린다
+const CALIB_LOCK_MS = 1300;  // 측정이 끝나고 가운데 풍경 카드에 기준 속도를 보여 주는 시간. 그 뒤 카드가 제자리로 올라간다
+const CALIB_FLY_MS = 650;    // 카드가 게임 화면의 제자리로 올라가는 시간 (css 의 #band transition 0.6초). 그 뒤에 3·2·1 을 센다
+const CALIB_ZONE_START = 0.9; // 측정을 시작할 때 초록 구간의 너비 (maxDeviation 배). 측정이 끝날 때 tolerance 로 좁혀진다
+const CRUISE_PER_REV = 4;    // 측정·카운트다운 동안 풍경이 페달 한 바퀴에 흘러가는 거리 (점 단위, Band.cruise)
 
 const App = {
   edition: PAGE_EDITION,
@@ -386,8 +391,11 @@ const App = {
     this.clock = 0;
     // follow = 측정 중 비트 템포가 따라가는 속도 (RPM). 비트가 속도를 끌고 가면 '편안한 속도'가 비트 쪽으로 쏠리므로,
     // 측정 중에는 밟는 속도를 천천히 따라가기만 한다. 비트는 밟기 시작할 때 그 속도로 시작한다 (updateCalib)
-    this.calib = { elapsed: 0, started: false, samples: [], angle: 0, follow: this.config.fallbackRpm };
+    this.calib = { elapsed: 0, started: false, samples: [], follow: this.config.fallbackRpm };
     document.querySelectorAll('.round-end').forEach((leftover) => leftover.remove()); // 마무리 화면 중에 운영 메뉴로 버린 판의 것
+    this.gameScreen.classList.remove('calib', 'calib-locked', 'build');
+    this.band.cruise = 0;
+    this.band.dayT = 0;
     this.log = new SessionLog(this);
     if (this.brainOnly) {
       // 속도 측정 없이 바로 카운트다운. 음악은 정해 둔 박자로 서서히 들어온다 (기준·목표 속도는 없다)
@@ -398,7 +406,20 @@ const App = {
       this.beginCountdown();
       return;
     }
-    this.show('calib');
+    // 속도 측정은 게임 화면에서 한다: 풍경 카드가 화면 가운데에 작게 떠 있고(#game.calib) 위에 제목, 아래에 남은 시간 막대.
+    // 측정이 끝나면 그 카드가 제자리(화면 위쪽)로 올라가 그대로 게임의 풍경 카드가 된다 (beginCountdown).
+    // 측정 화면이 따로 있을 때는 측정이 끝나면 멈춰 버리는 분이 많았다 (2026-12)
+    this.calibBandConfig = { ...this.config, tolerance: this.config.maxDeviation * CALIB_ZONE_START };
+    this.band.config = this.calibBandConfig;
+    this.band.brainOnly = false;
+    this.band.setSlope(0);
+    this.band.theta = 0;
+    this.band.restart();
+    this.gameScreen.classList.remove('brain-only');
+    this.gameScreen.classList.add('calib');
+    this.cogBox.replaceChildren();
+    this.show('game');
+    this.band.resize();
     this.state = 'calib';
     this.log.event('calib_start');
   },
@@ -449,14 +470,22 @@ const App = {
     // 그 뒤에는 한 걸음씩의 흔들림을 걸러 낼 만큼만 늦춘다 (예전 1.5초는 굼떠 보였다). 멈추면 마지막 템포를 그대로 둔다
     const tau = calib.elapsed < 3 ? 0.25 : 0.6;
     if (rpm > 0) calib.follow += (aim - calib.follow) * (1 - Math.exp(-deltaSec / tau));
-    calib.angle += (rpm / 60) * 360 * deltaSec;
-    $('#calib-crank').setAttribute('transform', `rotate(${calib.angle} 110 110)`);
     const progress = Util.clamp(calib.elapsed / total, 0, 1);
-    $('#calib-arc').setAttribute('stroke-dashoffset', String(603.2 * (1 - progress)));
-    $('#calib-num').textContent = calib.started ? Math.ceil(total - calib.elapsed) : '';
+    $('#calib-bar').style.transform = `scaleX(${progress})`;
+    $('#calib-num').textContent = `${calib.started ? Math.ceil(total - calib.elapsed) : total}초`;
+    // 풍경 카드: 초록 구간이 넓게 깔렸다가 측정이 끝날 때 게임의 허용 구역 너비로 좁혀진다 (측정 = 초록 구간 만들기).
+    // 자전거는 비트가 따라가는 속도(follow, 표본이 쌓이면 그 중앙값) 기준으로 놓는다. 밟기 전·멈췄을 때는 왼쪽 끝에서 '더 빠르게'
+    const zoneStart = this.config.maxDeviation * CALIB_ZONE_START;
+    this.calibBandConfig.tolerance = Util.lerp(zoneStart, this.config.tolerance, progress * progress * (3 - 2 * progress));
+    const deviation = calib.started && rpm > 0 ? (rpm - calib.follow) / calib.follow : -1;
+    this.band.update(deltaSec, rpm, deviation, 0);
+    this.band.draw();
+    // 측정이 끝나면 멈추는 분이 많아서(2026-12), 끝나기 직전에 그대로 이어 밟는다고 미리 알린다
     $('#calib-state').textContent = !calib.started
       ? '페달을 밟으면 측정이 시작됩니다'
-      : rpm > 0 ? '좋아요, 이 속도를 유지하세요' : '계속 밟아주세요';
+      : rpm <= 0 ? '계속 밟아주세요'
+      : total - calib.elapsed <= CALIB_WARN_SEC ? '끝나도 멈추지 말고 계속 밟으세요'
+      : '좋아요, 이 속도를 유지하세요';
     if (calib.elapsed >= total) this.finishCalib();
   },
 
@@ -501,7 +530,14 @@ const App = {
     this.band.setSlope(0);
     this.band.theta = 0;
     this.band.restart();
-    this.gameScreen.classList.remove('build'); // 지난 판의 짓기 연출이 남아 있지 않게
+    // 측정에서 넘어올 때: 가운데 풍경 카드에 기준 속도를 잠깐 보여 준 뒤(CALIB_LOCK_MS) 카드가 제자리로 올라가고
+    // 게임 카드가 나타난다(CALIB_FLY_MS). 3·2·1 은 그 다음부터 센다. 그동안 자전거는 재어 둔 속도의 초록 구간 안을 계속 달린다
+    const handoff = this.gameScreen.classList.contains('calib');
+    const leadMs = handoff ? CALIB_LOCK_MS + CALIB_FLY_MS : 0;
+    if (handoff) {
+      $('#calib-baseline').textContent = `기준 속도 ${Math.round(this.baseline)} rpm`;
+      this.gameScreen.classList.add('calib-locked');
+    }
     this.show('game');
     this.band.resize();
     this.updateHud();
@@ -523,16 +559,19 @@ const App = {
       음악을 들으며 아래에 나오는 게임을 풀면 됩니다.</div>
       <div class="big-count">3</div>` : `
       <div class="tag">준비</div>
-      <div class="hint">비트에 맞춰 ${this.pedal.sensorOn ? '<b>페달</b>을' : '<b>A · D</b>를'} 밟아 ${EDITION === 'app' ? '자전거를 <b style="color:var(--good)">초록 구간</b>' : '공을 <b style="color:var(--good)">초록 구역</b>'} 안에 두세요.<br>
+      <div class="hint">멈추지 말고 이 속도 그대로 ${this.pedal.sensorOn ? '<b>페달</b>을' : '<b>A · D</b>를'} 밟아 ${EDITION === 'app' ? '자전거를 <b style="color:var(--good)">초록 구간</b>' : '공을 <b style="color:var(--good)">초록 구역</b>'} 안에 두세요.<br>
       그러면서 아래에 나오는 게임을 풀면 됩니다.</div>
       <div class="big-count">3</div>`;
     cog.replaceChildren();
     cog.append(intro);
     const countLabel = intro.querySelector('.big-count');
-    this.audio.sfx(Sfx.COUNT);
-    this.after(1000, () => { countLabel.textContent = '2'; this.audio.sfx(Sfx.COUNT); }, generation);
-    this.after(2000, () => { countLabel.textContent = '1'; this.audio.sfx(Sfx.COUNT); }, generation);
-    this.after(3000, () => {
+    if (handoff) this.after(CALIB_LOCK_MS, () => this.gameScreen.classList.remove('calib'), generation); // calib-locked 는 다음 판 startRound 에서 뗀다 (글이 사라지는 동안 바뀌지 않게)
+    const count = (label) => { countLabel.textContent = label; this.audio.sfx(Sfx.COUNT); };
+    if (leadMs) this.after(leadMs, () => count('3'), generation);
+    else count('3');
+    this.after(leadMs + 1000, () => count('2'), generation);
+    this.after(leadMs + 2000, () => count('1'), generation);
+    this.after(leadMs + 3000, () => {
       countLabel.textContent = 'GO!';
       countLabel.classList.add('go');
       this.audio.sfx(Sfx.START);
@@ -540,7 +579,7 @@ const App = {
       this.state = 'play';
       this.log.event('play_start');
     }, generation);
-    this.after(3600, () => this.nextGame(), generation);
+    this.after(leadMs + 3600, () => this.nextGame(), generation);
   },
 
   nextGame() {
@@ -963,6 +1002,8 @@ const App = {
       const raw = this.pedal.update(deltaSec);
       const rpm = this.brainOnly && ['countdown', 'play', 'ending'].includes(this.state) ? 0 : raw;
 
+      // 측정·카운트다운 동안은 점수가 없어도 풍경이 밟는 만큼 흘러간다 (게임 중에는 점수만큼만 흘러간다, js/band.js)
+      if ((this.state === 'calib' || this.state === 'countdown') && !this.brainOnly) this.band.cruise += (rpm / 60) * CRUISE_PER_REV * deltaSec;
       if (this.state === 'calib') this.updateCalib(deltaSec, rpm);
       // 운동량은 측정이 시작된 뒤부터 라운드가 끝날 때까지 밟은 것을 모두 센다
       if ((this.state === 'calib' && this.calib.started) || this.state === 'countdown' || this.state === 'play') {

@@ -1,6 +1,6 @@
 // 풍경 그림: 길가 소품(나무 · 집 · 풍차 · 꽃), 길 아래 풀밭과 언덕, 달리는 사람 배지(자전거 · 두뇌).
 // (x, y) = 밑동, treeHeight 같은 크기 인자 = 소품 크기. 그리는 함수는 scene = { context: 캔버스, palette: 색, look: 화면 스타일, time: 흐른 시간(s),
-// roll: 바퀴 회전각, pop: 정답 직후 1→0 } 을 받는다 (보통 Band 자신. 운영 버전 측정 화면은 제 것을 넘긴다)
+// roll: 바퀴 회전각, pop: 정답 직후 1→0 } 을 받는다 (Band 자신)
 import { Util } from './config.js';
 import { hash, mix } from './paint.js';
 

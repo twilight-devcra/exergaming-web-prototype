@@ -15,7 +15,6 @@ import { ScoreHud } from './score-hud.js';
 import { UpdateCheck } from './update-check.js';
 import { Abilities } from './abilities.js';
 import { AttractVisual } from '../app/attract-visual.js';
-import { CalibVisual } from '../app/calib-visual.js';
 import { MemberUI } from '../app/members.js';
 import { OperatorMenu } from '../app/operator-menu.js';
 
@@ -52,8 +51,6 @@ export const Demo = {
     this.allowKeyboard = new URLSearchParams(location.search).has('kbd');
     // 대기 화면 오른쪽 그림: 바퀴 안의 두뇌 (app/attract-visual.js)
     this.preview = AttractVisual.init(app);
-    // 운영 버전: 속도 측정 화면의 둥근 길과 자전거 (app/calib-visual.js)
-    this.calibVisual = CalibVisual.init();
     // 운영 버전: QR 회원 (app/members.js). 대기 화면 → 로그인 → 기록 → 세션 설정
     this.members = MemberUI.init(this, app);
     // 운영 메뉴: ⚙ 버튼·모서리 길게 누르기 → PIN → 메뉴 (app/operator-menu.js)
@@ -175,7 +172,7 @@ export const Demo = {
   // 진짜 판과 같은 길(App.endRound → 기념물 짓기 → 마무리 → 결과 화면)로 끝낸다. 결과 화면은 기록하지 않는다 (showResult 의 sim)
   finishSimRound() {
     const app = this.app;
-    if (app.state === 'calib') app.finishCalib(); // 속도 측정을 건너뛰고 카운트다운 (게임 화면이 뜬다)
+    if (app.state === 'calib') app.finishCalib(); // 속도 측정을 건너뛰고 카운트다운 (측정 카드가 제자리로 올라간다)
     app.after(400, () => {
       this.fillSimStats();
       app.elapsed = app.config.durationSec;
@@ -324,10 +321,6 @@ export const Demo = {
     } else if (app.state === 'setup') {
       if ((app.clock - this.activeAt) / 1000 > this.SETUP_IDLE_SEC) app.show('attract');
     } else if (app.state === 'calib') {
-      if (this.calibVisual) {
-        if (entered) this.calibVisual.reset();
-        this.calibVisual.tick(deltaSec, app.calib.started ? rpm : 0, app.calib, app.config.calibrationSec);
-      }
       // 시작만 눌러 놓고 자리를 떠난 경우
       if (!app.calib.started && (app.clock - this.activeAt) / 1000 > this.CALIB_IDLE_SEC) app.quit();
     } else if (app.state === 'play') {

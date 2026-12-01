@@ -100,25 +100,6 @@
     </div>
   </section>
 
-  <!-- 편안한 속도 측정 -->
-  <section id="calib" class="screen">
-    <h2>편안한 속도로 페달을 밟아주세요</h2>
-    <p><span class="kbd-only"><span class="keys"><kbd>A</kbd><kbd>D</kbd></span>를 번갈아 누르세요.</span> 이 속도가 게임의 기준 속도가 됩니다.</p>
-    <div class="calib-ring">
-      <svg viewBox="0 0 220 220">
-        <circle class="track" cx="110" cy="110" r="96" fill="none" stroke-width="14"/>
-        <circle id="calib-arc" cx="110" cy="110" r="96" fill="none" stroke-width="14"
-                stroke-linecap="round" transform="rotate(-90 110 110)" stroke-dasharray="603.2" stroke-dashoffset="603.2"/>
-        <g id="calib-crank">
-          <line class="crank" x1="110" y1="110" x2="110" y2="52" stroke-width="8" stroke-linecap="round"/>
-          <circle class="pedal" cx="110" cy="52" r="10"/>
-        </g>
-      </svg>
-      <div class="num" id="calib-num"></div>
-    </div>
-    <div class="calib-state" id="calib-state"></div>
-  </section>
-
   <!-- 게임 -->
   <section id="game" class="screen">
     <div id="band">
@@ -136,6 +117,21 @@
       <div class="hud" id="hud-time"><div class="label">TIME</div><div class="value">0:00</div></div>
       <div class="hud" id="hud-score"><div class="label">SCORE</div><div class="value">0</div></div>
       <div id="streak"></div>
+    </div>
+    <!-- 속도 측정 (#game.calib): 풍경 카드가 화면 가운데에 떠 있고 위에 제목, 아래에 남은 시간. 측정이 끝나면 카드가 제자리로 올라간다 (js/main.js startRound) -->
+    <div id="calib-head">
+      <div class="calib-measuring">
+        <h2>편안한 속도로 페달을 밟아주세요</h2>
+        <p><span class="kbd-only"><span class="keys"><kbd>A</kbd><kbd>D</kbd></span>를 번갈아 누르세요.</span> 이 속도가 게임의 기준 속도가 됩니다.</p>
+      </div>
+      <div class="calib-done">
+        <h2 id="calib-baseline"></h2>
+        <p>멈추지 말고 이 속도 그대로 밟으세요</p>
+      </div>
+    </div>
+    <div id="calib-foot">
+      <div class="calib-row"><div class="calib-bar"><i id="calib-bar"></i></div><span class="calib-num" id="calib-num"></span></div>
+      <div class="calib-state" id="calib-state"></div>
     </div>
     <div id="cog"></div>
   </section>

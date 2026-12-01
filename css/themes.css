@@ -62,7 +62,7 @@ body[data-theme="neon"] :is(.pcell, .scell, .ar-cand, .ccell, .fit-cand, .seek-t
 body[data-theme="neon"] :is(.pcell.on.head, .pcell.start, .ar-slot.active, .scell.reveal) { box-shadow: 0 0 18px var(--accent), inset 0 0 0 2px var(--accent); }
 body[data-theme="neon"] .pcell.done { box-shadow: 0 0 18px var(--good); }
 body[data-theme="neon"] :is(.ar-slot, .cv-face, .cv-ans) { background: var(--cell); }
-body[data-theme="neon"] :is(.hud .value, .big-count, .dr-total, .result-total, .calib-ring .num, .intro .name, #shift-msg .name, .perfect, .att-main h1, .dr-stat b, .alert-title) {
+body[data-theme="neon"] :is(.hud .value, .big-count, .dr-total, .result-total, .calib-num, .intro .name, #shift-msg .name, .perfect, .att-main h1, .dr-stat b, .alert-title) {
   text-shadow: 0 0 10px currentColor, 0 0 28px color-mix(in srgb, currentColor 55%, transparent);
 }
 body[data-theme="neon"] .intro .name, body[data-theme="neon"] .att-main h1 { color: #fff; }
@@ -74,7 +74,6 @@ body[data-theme="neon"] .score-pop span { box-shadow: 0 0 18px var(--good); }
 body[data-theme="neon"] .score-pop.hot span { box-shadow: 0 0 22px var(--warn); }
 body[data-theme="neon"] .dr-id { background: transparent; color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent), 0 0 14px var(--glow-a); }
 
-body[data-theme="neon"] .calib-ring svg { filter: drop-shadow(0 0 10px var(--glow-a)); }
 body[data-theme="neon"] .stage > .qtimer i { box-shadow: 0 0 10px currentColor; color: var(--accent); }
 body[data-theme="neon"] .qtimer.warn i { color: var(--warn); }
 body[data-theme="neon"] .qtimer.low i { color: var(--bad); }
@@ -125,7 +124,7 @@ body[data-theme="sporty"] #band {
 body[data-theme="sporty"] #hud-time { left: 72px; }
 body[data-theme="sporty"] #hud-score { right: 72px; }
 body[data-theme="sporty"] #streak { right: 72px; transform: skewX(-10deg); border-radius: 4px; }
-body[data-theme="sporty"] :is(.hud .value, .big-count, .dr-total, .result-total, .intro .name, #shift-msg .name, .perfect, .att-main h1, .dr-title, .dr-stat b, .calib-ring .num) {
+body[data-theme="sporty"] :is(.hud .value, .big-count, .dr-total, .result-total, .intro .name, #shift-msg .name, .perfect, .att-main h1, .dr-title, .dr-stat b, .calib-num) {
   font-weight: 400;
   font-style: italic;
   letter-spacing: -0.01em;

@@ -1,5 +1,6 @@
 // 상단 1/4 영역: 평지를 구르는 공으로 페달링 속도를 시각화.
 // 속도 전환 구간에는 같은 캔버스가 화면 전체로 커진다 (크기에 맞춰 공과 구역도 조금 커진다).
+// 라운드 전 속도 측정 때는 화면 가운데에 카드로 떠 있다가 측정이 끝나면 제자리로 올라간다 (main.js startRound · beginCountdown).
 // 지면은 페달 속도가 아니라 점수만큼 흘러간다. 초록 구역 안에서는 꾸준히 나아가고, 벗어나면 느려지다 멈추며,
 // 인지 게임을 맞히면 한꺼번에 쭉 나아간다. 일정 점수마다 깃발이 서 있어 점수가 '달린 거리'로 보인다.
 import { Util } from './config.js';
@@ -23,6 +24,8 @@ export class Band {
     this.ballX = 0;       // -1 ~ 1 (트랙 기준 정규화 위치)
     this.roll = 0;        // 공 회전각
     this.travelled = 0;        // 지금까지 나아간 거리 (점수 단위). 점수를 조금 늦게 부드럽게 따라간다
+    this.cruise = 0;           // 점수와 상관없이 흘러간 거리 (점 단위). 속도 측정·카운트다운 동안 밟는 만큼 쌓인다 (main.js).
+                               // 지면·풍경만 이만큼 더 흘러가고 깃발·기념물은 점수(travelled) 자리에 그대로 선다. 새 판에서만 0 으로
     this.passed = null;   // 방금 지난 깃발 { milestone, age }
     this.onMilestone = null; // (milestone) 깃발을 지나는 순간
     this.theta = 0;       // 현재 지면 각도 (rad)
@@ -316,7 +319,7 @@ export class Band {
     context.strokeStyle = palette.groundMark;
     context.lineWidth = 3;
     const spacing = 36;
-    const markOffset = -((this.travelled * Band.PX_PER_POINT) % spacing);
+    const markOffset = -(((this.travelled + this.cruise) * Band.PX_PER_POINT) % spacing);
     context.beginPath();
     for (let x = -extent + markOffset; x < extent; x += spacing) {
       context.moveTo(x, 10);
@@ -543,7 +546,7 @@ export class Band {
     const { context, viewWidth, viewHeight, palette } = this;
     const { tolerance, maxDeviation } = this.config;
     context.clearRect(0, 0, viewWidth, viewHeight);
-    const scroll = this.travelled * Band.PX_PER_POINT;
+    const scroll = (this.travelled + this.cruise) * Band.PX_PER_POINT;
     // tall: 속도 전환 구간에 카드가 화면 전체로 커지면 1. 카메라를 낮춰 길을 넓고 높게, 길 아래 풀밭을 보여 준다
     const tall = Util.clamp((viewHeight - 340) / 320, 0, 1);
     const roadHeight = Util.lerp(Util.clamp(viewHeight * 0.2, 44, 96), viewHeight * 0.17, tall);

@@ -34,7 +34,7 @@
 /* 스타일이 body 에서 글꼴 변수를 바꾸므로 body 에서 다시 읽는다 */
 body { font-family: var(--font); }
 h1, h2, .intro .name, #shift-msg .name, .perfect, .dr-title, .alert-title { font-family: var(--font-display); }
-.hud .value, .big-count, .result-total, .dr-total, .dr-stat b, .calib-ring .num, .ar-eq, #streak, .floater { font-family: var(--font-num); }
+.hud .value, .big-count, .result-total, .dr-total, .dr-stat b, .calib-num, .ar-eq, #streak, .floater { font-family: var(--font-num); }
 
 * { box-sizing: border-box; }
 
@@ -1736,34 +1736,43 @@ body.theme-dark :is(.sym svg, .seek-bead svg, .hcell > g) { filter: drop-shadow(
 .wrong > .sl-mark { background: #d93f3f; }
 @media (prefers-reduced-motion: reduce) { .sl-board:not(.mode-watch) .sl-wall { animation: none; } }
 
-/* ---------- 측정 화면 ---------- */
-#calib {
-  align-items: center;
-  justify-content: center;
-  flex-direction: column;
-  gap: 18px;
-  text-align: center;
-  padding: 32px;
-}
-#calib > h2 { margin: 0; font-size: 34px; }
-#calib p { margin: 0; font-size: 20px; color: var(--ink-soft); line-height: 1.6; }
-.calib-ring { position: relative; width: 220px; height: 220px; margin: 12px 0; }
-.calib-ring svg { width: 100%; height: 100%; }
-.calib-ring .num {
+/* ---------- 속도 측정 (#game.calib, js/main.js startRound) ----------
+   따로 있는 화면 없이 게임 화면에서 잰다: 풍경 카드(#band)만 화면 가운데에 띄우고 위에 제목, 아래에 남은 시간 막대를 얹는다.
+   측정이 끝나면 .calib 를 떼어 카드가 제자리로 올라가고(#band 의 height · margin transition) 게임 카드와 위쪽 칩이 나타난다.
+   --calib-top = 카드 윗변 (#game 안쪽 여백 아래부터), --calib-height = 카드 높이, --calib-side = 카드 양옆 여백, --game-pad = #game 안쪽 여백 */
+#game { --game-pad: 0px; --calib-top: clamp(130px, 24vh, 220px); --calib-height: clamp(220px, 42vh, 400px); --calib-side: max(40px, calc((100% - 1100px) / 2)); }
+#band { transition: height 0.6s cubic-bezier(0.4, 0, 0.2, 1), margin 0.6s cubic-bezier(0.4, 0, 0.2, 1); }
+#game.calib #band { height: var(--calib-height); margin: var(--calib-top) var(--calib-side) 0; border: 1px solid var(--line); border-radius: 24px; overflow: hidden; }
+#cog, #band-ui { transition: opacity 0.3s; }
+#game.calib #cog, #game.calib #band-ui { opacity: 0; }
+#calib-head, #calib-foot {
   position: absolute;
-  inset: 0;
+  left: 0;
+  right: 0;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  font-size: 64px;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
+  gap: 12px;
+  padding: 0 24px;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s;
 }
-.calib-ring .track { stroke: var(--cell); }
-.calib-ring #calib-arc { stroke: var(--accent); }
-.calib-ring .crank { stroke: var(--ground-mark); }
-.calib-ring .pedal { fill: var(--accent); }
-.calib-state { height: 28px; font-size: 18px; font-weight: 700; color: var(--accent); }
+#game.calib #calib-head, #game.calib #calib-foot { opacity: 1; }
+#game.calib.calib-locked #calib-foot { opacity: 0; }
+#calib-head { bottom: calc(100% - var(--game-pad) - var(--calib-top) + 26px); }
+#calib-foot { top: calc(var(--game-pad) + var(--calib-top) + var(--calib-height) + 28px); }
+.calib-measuring, .calib-done { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.calib-done, #game.calib-locked .calib-measuring { display: none; }
+#game.calib-locked .calib-done { display: flex; }
+#calib-head h2 { margin: 0; font-size: clamp(26px, 4.4vh, 36px); }
+#calib-head p { margin: 0; font-size: 20px; color: var(--ink-soft); line-height: 1.5; }
+.calib-row { display: flex; align-items: center; gap: 14px; }
+.calib-bar { width: min(420px, 56vw); height: 10px; border-radius: 5px; background: var(--cell); overflow: hidden; }
+.calib-bar i { display: block; height: 100%; background: var(--accent); transform: scaleX(0); transform-origin: left; }
+.calib-num { min-width: 2.6em; text-align: left; font-size: 30px; font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums; }
+.calib-state { min-height: 28px; font-size: 20px; font-weight: 700; color: var(--accent); }
 
 /* ---------- 결과 (테스트) ----------
    스테이션 결과(#demo-result, 운영 버전)의 머리 줄·카드(.dr-*)를 그대로 쓰고, 카드를 넷(점수 · 두뇌 그래프 · 운동량 · 순위)으로 늘린다.
@@ -2207,6 +2216,14 @@ body.demo:has(#login.active, #history.active, #setup.active) #op-corner { displa
   .menu-main, .menu-settings.panel { width: 100%; max-height: none; overflow: visible; flex: none; }
   .menu-main h1 { font-size: 32px; }
   .menu-tabs button { font-size: 14px; }
+
+  /* 속도 측정: 가운데 풍경 카드를 화면 너비에 가깝게, 글은 작게 */
+  #game { --calib-side: 12px; --calib-top: max(150px, 26vh); --calib-height: clamp(180px, 30vh, 280px); }
+  #calib-head { padding: 0 16px; }
+  #calib-head h2 { font-size: 24px; }
+  #calib-head p { font-size: 16px; }
+  .calib-num { font-size: 24px; }
+  .calib-state { font-size: 17px; }
 
   /* 게임 화면 (테스트): 시간·점수를 가장자리로 붙이고 게임 영역 여백을 줄인다 */
   #hud-time { left: 14px; }

@@ -189,10 +189,15 @@
   function buildModel(log) {
     const events = log.events || [];
     const end = events.length ? events[events.length - 1].clock : 0;
-    const games = [], questions = [], pauses = [];
+    const games = [], questions = [], pauses = [], meter = [];
     let round = null, question = null, pauseAt = null;
     for (const event of events) {
-      if (event.type === 'game_start') { round = { game: event.game, level: event.level, start: event.clock, open: null, end: end, questions: [] }; games.push(round); }
+      if (event.type === 'game_start') {
+        round = { game: event.game, level: event.level, diff: event.diff, start: event.clock, open: null, end: end, questions: [] }; games.push(round);
+        if (event.diff != null) meter.push([event.clock, event.diff]);
+      }
+      // adaptive 난이도 계기판이 움직임 (2026-11-30 전 로그는 답마다)
+      else if (event.type === 'difficulty' && event.diff != null) meter.push([event.clock, event.diff]);
       else if (event.type === 'intro_end' && round) round.open = event.clock;
       else if ((event.type === 'game_end' || event.type === 'game_abort') && round) { round.end = event.clock; round.aborted = event.type === 'game_abort'; round = null; }
       // 문제 번호는 1씩 늘어난다. 로그 버전 5 까지는 상자 속 과일의 문제 내용(q)이 번호를 덮어써서, 그때는 앞 번호 + 1 로 메운다
@@ -215,7 +220,7 @@
     const order = [];
     for (const played of games) if (!order.includes(played.game)) order.push(played.game);
     const samples = (log.samples || []).map((sample) => ({ clock: sample[1], rpm: sample[2], target: sample[3], inZone: sample[5], score: sample[6] }));
-    return { log, end, games, questions, order, samples, pauses, brain: !!(log.meta && log.meta.track === 'brain'), tolerance: (log.meta && log.meta.config && log.meta.config.tolerance) || 0.12,
+    return { log, end, games, questions, order, samples, pauses, meter, brain: !!(log.meta && log.meta.track === 'brain'), tolerance: (log.meta && log.meta.config && log.meta.config.tolerance) || 0.12,
       playStart: (events.find((event) => event.type === 'play_start') || {}).clock ?? 0 };
   }
   const resultOf = (question) => !question.answer ? 'wait' : question.answer.timedOut ? 'late' : question.answer.correct ? 'good' : 'bad';
@@ -946,7 +951,9 @@
     ].join('');
 
     $('#legend').innerHTML = model.order.map((id) => `<span><i style="background:${gameColor(id)}"></i>${escapeHtml(TITLES[id] || id)}</span>`).join('') +
-      (model.brain ? '' : `<span><i style="background:var(--zone);outline:1px solid var(--zone-edge)"></i>목표 구역</span><span><i style="background:var(--series);height:2px"></i>RPM</span>`);
+      (model.brain ? '' : `<span><i style="background:var(--zone);outline:1px solid var(--zone-edge)"></i>목표 구역</span><span><i style="background:var(--series);height:2px"></i>RPM</span>`) +
+      `<span><i style="background:var(--ink-2);height:3px"></i>게임 레벨</span>` +
+      (model.meter.length ? `<span><i style="background:none;height:0;border-top:1px dashed var(--muted)"></i>난이도 계기판</span>` : '');
 
     $('#q-count').textContent = `${model.questions.length}개 · ${model.games.length}판`;
     $('#q-body').innerHTML = model.questions.map((question, i) => {
@@ -961,7 +968,7 @@
   }
 
   // 타임라인 좌표
-  const TIMELINE = { width: 1000, height: 196, left: 40, right: 12, band: [6, 26], chart: [40, 148], questionRow: [160, 172], axis: 190 };
+  const TIMELINE = { width: 1000, height: 264, left: 40, right: 12, band: [6, 26], chart: [40, 148], levelRow: [166, 214], questionRow: [228, 240], axis: 258 };
   const timeX = (clock) => TIMELINE.left + (clock / Math.max(1, model.end)) * (TIMELINE.width - TIMELINE.left - TIMELINE.right);
   function drawTimeline() {
     const timeline = $('#tl');
@@ -1002,6 +1009,40 @@
     }
     if (!brain) body += `<polyline points="${rpmSamples.map((sample) => `${timeX(sample.clock).toFixed(1)},${rpmY(sample.rpm).toFixed(1)}`).join(' ')}" fill="none" stroke="var(--series)" stroke-width="1.6" stroke-linejoin="round"/>`;
     for (const [pauseStart, pauseEnd] of model.pauses) body += `<rect x="${timeX(pauseStart)}" y="${TIMELINE.chart[0]}" width="${Math.max(2, timeX(pauseEnd) - timeX(pauseStart))}" height="${TIMELINE.chart[1] - TIMELINE.chart[0]}" fill="var(--axis)" opacity="0.5"/>`;
+    // 난이도: 게임마다 낸 레벨(계단, 게임 색) + adaptive 계기판 값(점선). 레벨이 바뀐 곳에 LvN
+    const levelGames = model.games.filter((round) => round.level != null);
+    const topLevel = Math.max(2, (model.log.meta && model.log.meta.config && model.log.meta.config.maxLevel) || 0,
+      ...levelGames.map((round) => round.level), ...model.meter.map(([, value]) => Math.floor(value)));
+    const levelY = (level) => TIMELINE.levelRow[1] - ((Math.min(level, topLevel) - 1) / (topLevel - 1)) * (TIMELINE.levelRow[1] - TIMELINE.levelRow[0]);
+    for (let level = 1; level <= topLevel; level++) body += `<line x1="${TIMELINE.left}" y1="${levelY(level)}" x2="${TIMELINE.width - TIMELINE.right}" y2="${levelY(level)}" stroke="var(--grid)" stroke-width="0.6"/>`;
+    for (const level of [1, topLevel]) body += `<text x="${TIMELINE.left - 6}" y="${levelY(level) + 4}" text-anchor="end" class="lbl">Lv${level}</text>`;
+    if (model.meter.length) {
+      const meterPoints = [];
+      model.meter.forEach(([clock, value], i) => {
+        if (i) meterPoints.push(`${timeX(clock).toFixed(1)},${levelY(model.meter[i - 1][1]).toFixed(1)}`);
+        meterPoints.push(`${timeX(clock).toFixed(1)},${levelY(value).toFixed(1)}`);
+      });
+      meterPoints.push(`${timeX(model.end).toFixed(1)},${levelY(model.meter[model.meter.length - 1][1]).toFixed(1)}`);
+      body += `<polyline points="${meterPoints.join(' ')}" fill="none" stroke="var(--muted)" stroke-width="1" stroke-dasharray="3 2"/>`;
+    }
+    if (levelGames.length) {
+      const stepPoints = [];
+      levelGames.forEach((round, i) => {
+        if (i) stepPoints.push(`${timeX(round.start).toFixed(1)},${levelY(levelGames[i - 1].level).toFixed(1)}`);
+        stepPoints.push(`${timeX(round.start).toFixed(1)},${levelY(round.level).toFixed(1)}`, `${timeX(round.end).toFixed(1)},${levelY(round.level).toFixed(1)}`);
+      });
+      body += `<polyline points="${stepPoints.join(' ')}" fill="none" stroke="var(--axis)" stroke-width="1.5" stroke-linejoin="round"/>`;
+      let lastLabelX = -Infinity;
+      levelGames.forEach((round, i) => {
+        const startX = timeX(round.start), endX = timeX(round.end), y = levelY(round.level);
+        const tip = `${TITLES[round.game] || round.game} · Lv${round.level}${round.diff != null ? ` (계기판 ${round.diff})` : ''}`;
+        body += `<line x1="${startX}" y1="${y}" x2="${Math.max(startX + 1, endX - 1)}" y2="${y}" stroke="${gameColor(round.game)}" stroke-width="4" stroke-linecap="butt"><title>${escapeHtml(tip)}</title></line>`;
+        if ((!i || round.level !== levelGames[i - 1].level) && startX - lastLabelX > 30) {
+          body += `<text x="${startX}" y="${y - 5}" class="lbl-ink">Lv${round.level}</text>`;
+          lastLabelX = startX;
+        }
+      });
+    }
     // 문제: 입력이 열린 때 ~ 답, 점 색 = 결과
     const rowY = (TIMELINE.questionRow[0] + TIMELINE.questionRow[1]) / 2;
     body += `<text x="${TIMELINE.left - 6}" y="${rowY + 4}" text-anchor="end" class="lbl">문제</text>`;
@@ -1030,15 +1071,24 @@
     return opened.length ? { phase: 'question', round, question: opened[opened.length - 1] } : { phase: 'intro', round };
   }
 
+  // 목록 상자(.q-list) 안에서만 굴린다. scrollIntoView 는 페이지까지 굴려서 쓰지 않는다. 위쪽은 붙어 있는 머리줄 아래까지
+  function keepRowInList(row) {
+    const list = row.closest('.q-list'), listRect = list.getBoundingClientRect(), rowRect = row.getBoundingClientRect();
+    const visibleTop = listRect.top + list.querySelector('thead').offsetHeight;
+    if (rowRect.top < visibleTop) list.scrollTop -= visibleTop - rowRect.top;
+    else if (rowRect.bottom > listRect.bottom) list.scrollTop += rowRect.bottom - listRect.bottom;
+  }
+
   function render() {
     placeHead();
     const moment = current(), board = $('#board'), think = $('#think');
     const question = moment.question || null;
     document.querySelectorAll('.q-row').forEach((rowElement) => rowElement.classList.toggle('cur', question && model.questions[rowElement.dataset.i] === question));
+    // 재생 중이면 문제 목록 상자만 굴려 지금 문제를 보인다 (페이지는 그대로 둔다)
     if (question !== currentQuestion) {
       currentQuestion = question;
       const row = question && document.querySelector(`.q-row[data-i="${model.questions.indexOf(question)}"]`);
-      if (row && playing) row.scrollIntoView({ block: 'nearest' });
+      if (row && playing) keepRowInList(row);
     }
     if (!question) {
       $('#b-title').textContent = moment.phase === 'calib' ? '속도 측정' : moment.round ? TITLES[moment.round.game] || moment.round.game : '–';
